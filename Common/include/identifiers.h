@@ -7,46 +7,17 @@
 namespace arte {
 using ComponentName = std::string;
 using TopicName = std::string;
- 
+
 class TopicID {
-public:
-    TopicID(const ComponentName& componentName,
-            const TopicName& topicName)
-        : m_componentName(componentName),
-          m_topicName(topicName),
-          m_id(generateTopicID(m_componentName + '\0' + m_topicName)) {}
-
-    uint64_t value() const noexcept {
-        return m_id;
-    }
-
-    operator uint64_t() const noexcept {
-        return m_id;
-    }
-
-    const ComponentName& componentName() const noexcept {
-        return m_componentName;
-    }
-
-    const TopicName& topicName() const noexcept {
-        return m_topicName;
-    }
+public:    
+    TopicID ( std::string_view str );
+    ~TopicID();
+    uint64_t value() const noexcept;
+    operator uint64_t() const noexcept;
 
 private:
-    ComponentName m_componentName;
-    TopicName m_topicName;
-    uint64_t m_id = 0;
-
-    static uint64_t generateTopicID(std::string_view s) noexcept {
-        uint64_t hash = 14695981039346656037ULL;
-
-        for (unsigned char c : s) {
-            hash ^= static_cast<uint64_t>(c);
-            hash *= 1099511628211ULL;
-        }
-
-        return hash;
-    }
+    struct Impl;
+    Impl *m_impl;
 };
 
 
