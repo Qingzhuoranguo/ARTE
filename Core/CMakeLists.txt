@@ -1,0 +1,1 @@
+# ~/ARTE/Core/CMakeLists.txt
