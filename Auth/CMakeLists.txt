@@ -1,19 +1,19 @@
-# ~/ARTE/Thirdparty/aAuth/CMakeLists.txt
+# ~/ARTE/Auth/CMakeLists.txt
 file(GLOB SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
 )
 
 
-add_library( aauth SHARED
+add_library( Auth SHARED
     ${SOURCES}
 )
 
-target_include_directories(aauth
+target_include_directories(Auth
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
-target_compile_definitions(aauth
+target_compile_definitions(Auth
     PRIVATE
         DEVICE_ID_PATH=\"/etc/machine-id\"
 )

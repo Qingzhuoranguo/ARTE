@@ -10,15 +10,10 @@ struct Publisher::Impl {
     std::unique_ptr<TopicID> topicID;
 };
 
-Publisher::Publisher() : m_impl(new Impl) {}
+Publisher::Publisher(std::string_view topic, MessageCore& msgCore)
+ : m_impl(new Impl) 
+{
 
-
-TopicID Publisher::publish(const TopicName& topic) {
-    
-
-    m_impl->topicID = std::make_unique<TopicID>( topic );
-    m_impl->isPublished = true;
-    return *(m_impl->topicID); // Return the TopicID of the published topic
 }
 
 

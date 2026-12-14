@@ -5,17 +5,15 @@
 #include <random>
 #include <thread>
 #include <fstream>
-
-
 #include <string>
 #include <cstdint>
 
 std::string encrypt(const std::string& input, const std::string& key);
 std::string decrypt(const std::string& input, const std::string& key);
 
+
 struct AAuth::Impl {
-    std::string deviceIDPath;
-    std::string licensePath;
+    std::string authPath;
 
     std::vector<std::string> coverErrorList = {
         "symbol lookup error: /usr/lib/libtransport.so: undefined symbol: transport_create_channel",
@@ -29,14 +27,20 @@ struct AAuth::Impl {
 
     void throwCoverError() {
         static std::random_device rd;
-        throw std::runtime_error( coverErrorList[rd() % coverErrorList.size()] );
+        throw std::runtime_error(
+            coverErrorList[rd() % coverErrorList.size()]
+        );
     }
 };
 
-AAuth::AAuth( std::string_view deviceIDPath, std::string_view licensePath ){
-    m_impl = new Impl{};
-    m_impl->deviceIDPath = std::string(deviceIDPath);
-    m_impl->licensePath = std::string(licensePath);
+AAuth& AAuth::instance( std::string_view path ) {
+    static AAuth auth;
+    return auth;
+}
+
+AAuth::AAuth()
+    : m_impl(new Impl{})
+{
 }
 
 AAuth::~AAuth() {
@@ -45,49 +49,20 @@ AAuth::~AAuth() {
 
 int AAuth::authenticate() {
     static int result = 0;
-    if (result != 0) return 0;
-    
-    // read license file
-    std::string license = []() {
-        std::ifstream file(m_impl->licensePath);
-        std::string s;
-        if (!file || !std::getline(file, s) || s.empty()){
-            return "";
-        }
-        return s;
-    }();
-    
-    if (license.empty()){
-        m_impl->throwCoverError();
-    }
 
-    // read device id 
-    std::ifstream deviceFile(m_impl->deviceIDPath);
-    if (!deviceFile)
-        throw std::runtime_error("Failed to open device ID file");
-    std::string device_id;
-    if (!std::getline(deviceFile, device_id))
-        throw std::runtime_error("Failed to read device ID file");
-    if (device_id.empty())
-        throw std::runtime_error("Device ID is empty");
-
-    
-
+    if (result != 0)
+        return 0;
 
     return result;
 }
 
 
-
-
-
-#include <string>
-#include <cstdint>
-
+// Encryption
 std::string encrypt(const std::string& input, const std::string& key) {
     if (key.empty()) return "";
 
     constexpr char hex[] = "0123456789ABCDEF";
+
     std::string output;
     output.reserve(input.size() * 2);
 
@@ -99,11 +74,15 @@ std::string encrypt(const std::string& input, const std::string& key) {
         output += hex[value >> 4];
         output += hex[value & 0x0F];
     }
+
     return output;
 }
 
+
+// Decryption
 std::string decrypt(const std::string& input, const std::string& key) {
-    if (key.empty() || input.size() % 2 != 0) return "";
+    if (key.empty() || input.size() % 2 != 0)
+        return "";
 
     auto fromHex = [](char c) -> int {
         if (c >= '0' && c <= '9') return c - '0';
@@ -118,9 +97,12 @@ std::string decrypt(const std::string& input, const std::string& key) {
     for (size_t i = 0; i < input.size(); i += 2) {
         int hi = fromHex(input[i]);
         int lo = fromHex(input[i + 1]);
-        if (hi < 0 || lo < 0) return "";
+
+        if (hi < 0 || lo < 0)
+            return "";
 
         size_t pos = i / 2;
+
         uint8_t value = static_cast<uint8_t>((hi << 4) | lo);
 
         value ^= static_cast<uint8_t>(key[pos % key.size()])
@@ -128,5 +110,6 @@ std::string decrypt(const std::string& input, const std::string& key) {
 
         output += static_cast<char>(value);
     }
+
     return output;
 }

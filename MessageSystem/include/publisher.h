@@ -1,24 +1,22 @@
 #pragma once
 
-#include <string>
+#include <string_view>
 #include <vector>
 
 #include "identifiers.h"
 #include "message.h"
 
 namespace arte::messageSys{
-
+class MessageCore;
 class Publisher {
-public:
-    TopicID publish (const TopicName& topic );
-    
+public:  
     bool send ( const Message& msg );
     bool sendSync ( const Message& msg );
 
     std::vector<ComponentName> getSubscribers() const;
 
 private:
-    Publisher();
+    Publisher(std::string_view topic, MessageCore& msgCore);
     friend class MessageSystem;
 
     Publisher(const Publisher&) = delete;

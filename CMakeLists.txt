@@ -1,14 +1,19 @@
 # ~/ARTE/CMakeLists.txt
 cmake_minimum_required(VERSION 3.16)
 
-add_compile_definitions(
-    ARTE
-    ARTE_VERSION=1
-    ARTE_DEBUG
+project(ARTE 
+    VERSION 0.1.0
+    LANGUAGES CXX
 )
 
-project(ARTE LANGUAGES CXX)
 
+add_compile_definitions(
+    ARTE_VERSION="${PROJECT_VERSION}"
+    $<$<CONFIG:Debug>:DEBUG>
+    $<$<CONFIG:Release>:ARTE_RELEASE>
+)
+
+add_subdirectory(Auth)
 add_subdirectory(Common)
 add_subdirectory(MessageSystem)
 
