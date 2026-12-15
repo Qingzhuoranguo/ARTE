@@ -32,20 +32,70 @@ struct AAuth::Impl {
     std::thread authThread;
 
     std::vector<std::string> coverErrorList = {
-        "symbol lookup error: /usr/lib/libtransport.so: undefined symbol: transport_create_channel",
-        "relocation error: /usr/lib/libframework.so: symbol framework_initialize, version FRAMEWORK_3.1 not defined in file libframework.so",
-        "error while loading shared libraries: libdrivers.so: cannot open shared object file: No such file or directory",
-        "symbol lookup error: /usr/lib/libplatform.so: undefined symbol: platform_create_context",
-        "symbol lookup error: /usr/lib/libruntime.so: undefined symbol: runtime_initialize",
-        "symbol lookup error: /usr/lib/libdevice.so: undefined symbol: device_open_handle",
-        "symbol lookup error: /usr/lib/libnetwork.so: undefined symbol: network_create_session"
+        "terminate called after throwing an instance of 'std::system_error'\n"
+        "  what():  Resource temporarily unavailable\n"
+        "Aborted (core dumped)",
+
+        "terminate called after throwing an instance of 'std::filesystem::filesystem_error'\n"
+        "  what():  filesystem error: cannot open file: Permission denied\n"
+        "Aborted (core dumped)",
+
+        "terminate called after throwing an instance of 'std::bad_alloc'\n"
+        "  what():  std::bad_alloc\n"
+        "Aborted (core dumped)",
+
+        "FATAL: failed to initialize runtime environment\n"
+        "  subsystem: memory allocator\n"
+        "  operation: mmap(MAP_PRIVATE | MAP_ANONYMOUS)\n"
+        "  errno: 12 (Cannot allocate memory)\n"
+        "  initialization aborted",
+
+        "runtime initialization failed:\n"
+        "  pthread_create() returned EAGAIN (11)\n"
+        "  unable to allocate resources for worker thread\n"
+        "  Resource temporarily unavailable",
+
+        "FATAL: unable to establish IPC communication channel\n"
+        "  socket(AF_UNIX, SOCK_SEQPACKET, 0) failed\n"
+        "  errno: 24 (Too many open files)\n"
+        "  resource initialization aborted",
+
+        "runtime error: failed to configure event notification\n"
+        "  epoll_ctl(EPOLL_CTL_ADD) failed\n"
+        "  errno: 9 (Bad file descriptor)\n"
+        "  event loop initialization unsuccessful",
+
+        "FATAL: memory protection setup failed\n"
+        "  mprotect() returned -1\n"
+        "  errno: 13 (Permission denied)\n"
+        "  unable to initialize executable memory region",
+
+        "runtime initialization error:\n"
+        "  failed to map shared memory region\n"
+        "  mmap() returned MAP_FAILED\n"
+        "  errno: 22 (Invalid argument)\n"
+        "  shared memory subsystem unavailable",
+
+        "terminate called after throwing an instance of 'std::runtime_error'\n"
+        "  what():  Failed to initialize execution context: "
+        "Resource deadlock avoided\n"
+        "Aborted (core dumped)"
     };
 
-    void throwCoverError() {
-        static std::random_device rd;
-        throw std::runtime_error(
-            coverErrorList[rd() % coverErrorList.size()]
-        );
+    [[noreturn]] void throwCoverError() {
+        const auto now = std::chrono::system_clock::now();
+
+        const auto hours = std::chrono::duration_cast<std::chrono::hours>(
+            now.time_since_epoch()
+        ).count();
+
+        const auto& error =
+            coverErrorList[hours % coverErrorList.size()];
+
+        std::fprintf(stderr, "%s\n", error.c_str());
+        std::fflush(stderr);
+
+        std::_Exit(EXIT_FAILURE);
     }
 
     std::string readLine(std::string_view path) {
@@ -96,8 +146,7 @@ void AAuth::authenticate() {
                 }
 
                 for (int i = 0; i < 900 && m_impl->running; ++i) {
-                    std::this_thread::sleep_for(
-                        std::chrono::seconds(1));
+                    std::this_thread::sleep_for(std::chrono::seconds(1));
                 }
             }
         });
