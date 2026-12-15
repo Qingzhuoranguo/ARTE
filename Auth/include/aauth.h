@@ -4,21 +4,16 @@
 
 class AAuth {
 public:
-    static AAuth& instance( 
-        std::string_view path = "" );
+    AAuth( std::string_view deviceID = DEVICE_ID_PATH,
+        std::string_view path = ARTE_AUTH_PATH);
 
-    int authenticate();
+    void authenticate();
 
     ~AAuth();
 private:
-    AAuth();
-
     AAuth(const AAuth&) = delete;
     AAuth& operator=(const AAuth&) = delete;
-
-    AAuth(AAuth&&) = delete;
-    AAuth& operator=(AAuth&&) = delete;
-
+    
     struct Impl;
     Impl *m_impl;
 };

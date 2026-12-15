@@ -8,12 +8,28 @@
 #include <string>
 #include <cstdint>
 
+#include <cstdlib>
+#include <array>
+#include <sstream>
+
+#include <atomic>
+#include <mutex>
+#include <chrono>
+
+
 std::string encrypt(const std::string& input, const std::string& key);
 std::string decrypt(const std::string& input, const std::string& key);
 
+bool verifyLicense(const std::string& decryptedStr,
+                   const std::string& deviceID);
 
 struct AAuth::Impl {
     std::string authPath;
+    std::string deviceID;
+
+    std::atomic<bool> running{true};
+    std::once_flag authThreadFlag;
+    std::thread authThread;
 
     std::vector<std::string> coverErrorList = {
         "symbol lookup error: /usr/lib/libtransport.so: undefined symbol: transport_create_channel",
@@ -31,30 +47,75 @@ struct AAuth::Impl {
             coverErrorList[rd() % coverErrorList.size()]
         );
     }
+
+    std::string readLine(std::string_view path) {
+        std::ifstream file{std::string(path)};
+
+        if (!file.is_open()) throwCoverError();
+
+        std::string line;
+        if (!std::getline(file, line) || line.empty())
+            throwCoverError();
+
+        return line;
+    }
 };
 
-AAuth& AAuth::instance( std::string_view path ) {
-    static AAuth auth;
-    return auth;
-}
 
-AAuth::AAuth()
+AAuth::AAuth( std::string_view deviceID,
+              std::string_view path )
     : m_impl(new Impl{})
 {
+    m_impl->authPath = path;
+    m_impl->deviceID = deviceID;
 }
 
 AAuth::~AAuth() {
+    m_impl->running = false;
+    if (m_impl->authThread.joinable())
+        m_impl->authThread.join();
     delete m_impl;
 }
 
-int AAuth::authenticate() {
-    static int result = 0;
+void AAuth::authenticate() {
+    std::call_once(m_impl->authThreadFlag, [this]() {
+        m_impl->authThread = std::thread([this]() {
+            while (m_impl->running) {
+                const std::string licenseKey =
+                    m_impl->readLine(m_impl->authPath + "license.key");
 
-    if (result != 0)
-        return 0;
+                const std::string deviceID =
+                    m_impl->readLine(m_impl->deviceID);
 
-    return result;
+                const std::string decryptedStr =
+                    decrypt(licenseKey, deviceID);
+
+                if (decryptedStr.empty() ||
+                    !verifyLicense(decryptedStr, deviceID)) {
+                    m_impl->throwCoverError();
+                }
+
+                for (int i = 0; i < 900 && m_impl->running; ++i) {
+                    std::this_thread::sleep_for(
+                        std::chrono::seconds(1));
+                }
+            }
+        });
+    });
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 // Encryption
@@ -112,4 +173,53 @@ std::string decrypt(const std::string& input, const std::string& key) {
     }
 
     return output;
+}
+
+
+bool verifyLicense(const std::string& decryptedStr,
+                   const std::string& deviceID)
+{
+    // 验证 deviceID::
+    const std::string prefix = deviceID + "::";
+
+    if (decryptedStr.compare(0, prefix.size(), prefix) != 0)
+        return false;
+
+    // 提取 PIN
+    std::string pin = decryptedStr.substr(prefix.size());
+
+    std::array<int, 10> numbers;
+    std::stringstream ss(pin);
+    std::string token;
+
+    for (int i = 0; i < 10; ++i) {
+        if (!std::getline(ss, token, '-'))
+            return false;
+
+        if (token.empty())
+            return false;
+
+        // 必须全部是数字
+        for (char c : token) {
+            if (c < '0' || c > '9')
+                return false;
+        }
+
+        int value = 0;
+        for (char c : token) {
+            value = value * 10 + (c - '0');
+            if (value > 255)
+                return false;
+        }
+
+        numbers[i] = value;
+    }
+
+    // 不允许多余内容
+    if (ss.rdbuf()->in_avail() != 0)
+        return false;
+
+    // PIN 规则
+    return numbers[0] + numbers[3] + numbers[5]
+         - numbers[7] - numbers[8] == numbers[9];
 }

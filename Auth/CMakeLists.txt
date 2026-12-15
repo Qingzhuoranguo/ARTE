@@ -15,5 +15,6 @@ target_include_directories(Auth
 
 target_compile_definitions(Auth
     PRIVATE
-        DEVICE_ID_PATH=\"/etc/machine-id\"
+    ARTE_AUTH_PATH=\"/var/lib/\"
+    DEVICE_ID_PATH=\"/etc/machine-id\"
 )
