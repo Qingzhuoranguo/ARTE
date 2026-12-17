@@ -5,8 +5,8 @@
 
 #include "publisher.h"
 #include "subscriber.h"
-// #include "request.h"
-// #include "response.h"
+#include "requester.h"
+#include "responder.h"
 
 namespace arte::messageSys {
 
@@ -16,9 +16,9 @@ public:
     ~MessageSystem();
     
     Publisher *publish ( std::string_view topic );
-    // Subscriber *subscribe ( std::string_view topic );
-    // Requester *request ( std::string_view topic );
-    // Responder *respond ( std::string_view topic );
+    Subscriber *subscribe ( std::string_view topic );
+    Requester *request ( std::string_view topic );
+    Responder *respond ( std::string_view topic );
     
     MessageSystem(const MessageSystem&) = delete;
     MessageSystem& operator=(const MessageSystem&) = delete;

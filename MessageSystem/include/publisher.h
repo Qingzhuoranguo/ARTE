@@ -11,10 +11,9 @@ class MessageCore;
 class Publisher {
 public:  
     bool send ( const Message& msg );
-    bool sendSync ( const Message& msg );
 
     std::vector<ComponentName> getSubscribers() const;
-
+    
 private:
     Publisher(std::string_view topic, MessageCore& msgCore);
     friend class MessageSystem;
